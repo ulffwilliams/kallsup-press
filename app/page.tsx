@@ -11,7 +11,9 @@ const LOGO = String.raw`
 |_|\_\/_/   \_\_____|_____|____/ \___/|_|
 `;
 
-const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const RECENT_DAYS = 14;
+
+const MONTHS =["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
 function slug(s: string): string {
   return s
@@ -55,6 +57,17 @@ export default async function Page() {
   const today = todayIso();
   const isUpcoming = (a: Article) => a.date_kind === "event_date" && (a.sort_date ?? "") >= today;
 
+  // "Nyligen tillagda": everything (any category) added to the archive in the last 14 days.
+  // Uses added_at when the API sets it; otherwise falls back to the entry's own date, ignoring future dates.
+  const cutoff = new Date(`${today}T12:00:00Z`);
+  cutoff.setUTCDate(cutoff.getUTCDate() - RECENT_DAYS);
+  const cutoffIso = cutoff.toISOString().slice(0, 10);
+  const isRecent = (a: Article) => {
+    const d = (a.added_at ?? a.sort_date ?? "").slice(0, 10);
+    return d >= cutoffIso && d <= today;
+  };
+  const recentCount = articles.filter(isRecent).length;
+
   const counts = new Map<string, number>();
   for (const a of articles) if (a.category) counts.set(a.category, (counts.get(a.category) ?? 0) + 1);
   const categories = [...counts.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "sv"));
@@ -75,9 +88,13 @@ export default async function Page() {
   const tickerText = tickerItems.join("  ///  ") + "  ///  ";
   const tickerChars = [...tickerText].length;
 
-  // Pure-CSS category filter: one radio per category, :has() hides the rest.
-  const filterCss = categories
-    .map(([c]) => `body:has(#f-${slug(c)}:checked) .e:not(.c-${slug(c)}){display:none}`)
+  // Pure-CSS filter: one radio per class, :has() hides non-matching entries and year headings left empty.
+  const filterCss = ["nyligen", ...categories.map(([c]) => slug(c))]
+    .map(
+      (s) =>
+        `body:has(#f-${s}:checked) .e:not(.c-${s}),` +
+        `body:has(#f-${s}:checked) section:not(:has(.c-${s})){display:none}`,
+    )
     .join("\n");
 
   return (
@@ -122,6 +139,12 @@ export default async function Page() {
           <div className="f" role="radiogroup" aria-label="Filtrera på kategori">
             <input type="radio" name="f" id="f-alla" defaultChecked />
             <label htmlFor="f-alla">ALLA {articles.length}</label>
+            <span>
+              <input type="radio" name="f" id="f-nyligen" />
+              <label htmlFor="f-nyligen" className="new">
+                NYLIGEN TILLAGDA {recentCount}
+              </label>
+            </span>
             {categories.map(([c, n]) => (
               <span key={c}>
                 <input type="radio" name="f" id={`f-${slug(c)}`} />
@@ -139,7 +162,7 @@ export default async function Page() {
               {list.map((a) => (
                 <article
                   key={a.id}
-                  className={`e${a.category ? ` c-${slug(a.category)}` : ""}${isUpcoming(a) ? " up" : ""}`}
+                  className={`e${a.category ? ` c-${slug(a.category)}` : ""}${isRecent(a) ? " c-nyligen" : ""}${isUpcoming(a) ? " up" : ""}`}
                 >
                   <time className="d" dateTime={a.sort_date ?? undefined}>
                     {a.date ?? a.sort_date}

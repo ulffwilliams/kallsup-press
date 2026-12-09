@@ -177,6 +177,14 @@ pre.logo {
   content: "(•) ";
   color: var(--acc);
 }
+.f label.new::after {
+  content: " NY";
+  margin-left: 0.5ch;
+  padding: 0 0.5ch;
+  background: var(--acc);
+  color: #000;
+  font-weight: 700;
+}
 .f input:focus-visible + label {
   outline: 1px dashed var(--acc);
 }

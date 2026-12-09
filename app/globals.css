@@ -226,6 +226,51 @@ pre.logo {
   outline: 1px dashed var(--acc);
 }
 
+/* ── Search: a terminal prompt ── */
+.search {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  margin: 6px 0 2px;
+}
+.search label {
+  color: var(--acc);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--dim);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  caret-color: var(--acc);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search input::placeholder {
+  color: #4f4d47;
+}
+.search input:focus {
+  border-bottom: 1px solid var(--acc);
+}
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.search .hits {
+  color: var(--dim);
+  white-space: nowrap;
+}
+.e[data-miss],
+section:not(:has(.e:not([data-miss]))) {
+  display: none;
+}
+
 h2 {
   font-size: inherit;
   margin: 28px 0 4px;

@@ -1,4 +1,5 @@
 import { fetchAllArticles, MissingApiKeyError, type Article, type Translation } from "@/lib/kallsup";
+import Search from "./search";
 
 // Rebuild the page in the background at most once an hour (ISR).
 export const revalidate = 3600;
@@ -89,11 +90,12 @@ export default async function Page() {
   const tickerChars = [...tickerText].length;
 
   // Pure-CSS filter: one radio per class, :has() hides non-matching entries and year headings left empty.
+  // Entries the search marks with data-miss count as non-matching too.
   const filterCss = ["nyligen", ...categories.map(([c]) => slug(c))]
     .map(
       (s) =>
         `body:has(#f-${s}:checked) .e:not(.c-${s}),` +
-        `body:has(#f-${s}:checked) section:not(:has(.c-${s})){display:none}`,
+        `body:has(#f-${s}:checked) section:not(:has(.c-${s}:not([data-miss]))){display:none}`,
     )
     .join("\n");
 
@@ -162,6 +164,7 @@ export default async function Page() {
               </span>
             ))}
           </div>
+          <Search />
           <div className="rule" aria-hidden="true"></div>
 
           {years.map(([year, list]) => (

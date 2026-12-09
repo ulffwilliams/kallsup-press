@@ -1,8 +1,45 @@
-import { fetchAllArticles, MissingApiKeyError, type Article } from "@/lib/kallsup";
-import Archive from "./archive";
+import { fetchAllArticles, MissingApiKeyError, type Article, type Translation } from "@/lib/kallsup";
 
 // Rebuild the page in the background at most once an hour (ISR).
 export const revalidate = 3600;
+
+const LOGO = String.raw`
+ _  __    _    _     _     ____  _   _ ____
+| |/ /   / \  | |   | |   / ___|| | | |  _ \
+| ' /   / _ \ | |   | |   \___ \| | | | |_) |
+| . \  / ___ \| |___| |___ ___) | |_| |  __/
+|_|\_\/_/   \_\_____|_____|____/ \___/|_|
+`;
+
+const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+
+function slug(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[åä]/g, "a")
+    .replace(/ö/g, "o")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function todayIso(): string {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+}
+
+function translationLink(t: Translation): { label: string; url: string | null } {
+  if (typeof t === "string") return { label: t, url: /^https?:\/\//.test(t) ? t : null };
+  const label = String(t.lang ?? t.language ?? t.title ?? "översättning");
+  return { label, url: typeof t.url === "string" ? t.url : null };
+}
+
+function tickerLabel(a: Article): string {
+  const d = a.sort_date ?? a.date ?? "";
+  const m = d.match(/^\d{4}-(\d{2})-(\d{2})$/);
+  const when = m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1]}` : d;
+  // "Giglistning: Kallsup på Monument i Göteborg" -> "Monument i Göteborg"
+  const where = a.title.replace(/^.*?Kallsup( och [^ ]+( [^ ]+)?)? (på|i) /i, "") || a.source || a.title;
+  return `${when.toUpperCase()} ${where.toUpperCase()}`;
+}
 
 export default async function Page() {
   let articles: Article[] = [];
@@ -15,21 +52,135 @@ export default async function Page() {
     else throw err; // on a failed refresh, Vercel keeps serving the last good page
   }
 
+  const today = todayIso();
+  const isUpcoming = (a: Article) => a.date_kind === "event_date" && (a.sort_date ?? "") >= today;
+
+  const counts = new Map<string, number>();
+  for (const a of articles) if (a.category) counts.set(a.category, (counts.get(a.category) ?? 0) + 1);
+  const categories = [...counts.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "sv"));
+
+  const years: [string, Article[]][] = [];
+  for (const a of articles) {
+    const y = (a.sort_date ?? a.date ?? "").slice(0, 4) || "????";
+    const last = years[years.length - 1];
+    if (last && last[0] === y) last[1].push(a);
+    else years.push([y, [a]]);
+  }
+
+  // Ticker: upcoming gigs, soonest first. Falls back to the five newest headlines.
+  const upcoming = articles.filter(isUpcoming).reverse();
+  const tickerItems = upcoming.length
+    ? ["NÄSTA GIG", ...upcoming.map(tickerLabel)]
+    : ["SENASTE", ...articles.slice(0, 5).map((a) => a.title.toUpperCase())];
+  const tickerText = tickerItems.join("  ///  ") + "  ///  ";
+  const tickerChars = [...tickerText].length;
+
+  // Pure-CSS category filter: one radio per category, :has() hides the rest.
+  const filterCss = categories
+    .map(([c]) => `body:has(#f-${slug(c)}:checked) .e:not(.c-${slug(c)}){display:none}`)
+    .join("\n");
+
   return (
-    <main className="wrap">
-      <header className="masthead">
-        <p className="kicker">press.kallsup.se</p>
-        <h1>Kallsup i pressen</h1>
-        <p className="lede">Recensioner, intervjuer och omnämnanden, nyast först.</p>
-      </header>
+    <>
+      <style>{filterCss}</style>
+
+      <pre className="logo" aria-label="Kallsup">{LOGO}</pre>
+      <p className="tagline">ALLTING HEMLIGT, INGET HEMLIGT</p>
+      <p>
+        PRESS.KALLSUP.SE / pressarkiv.txt<span className="cur" aria-hidden="true"></span>
+      </p>
+
+      {tickerItems.length > 1 && (
+        <div className="ticker" role="marquee" aria-label={tickerItems.join(", ")}>
+          <div
+            className="track"
+            aria-hidden="true"
+            style={
+              {
+                "--chars": tickerChars,
+                "--dur": `${(tickerChars * 0.11).toFixed(2)}s`,
+              } as React.CSSProperties
+            }
+          >
+            <span>{tickerText}</span>
+            <span>{tickerText}</span>
+          </div>
+        </div>
+      )}
 
       {missingKey ? (
         <p className="notice">
-          API-nyckeln saknas. Lägg till <code>KALLSUP_API_KEY</code> i Vercel och deploya om.
+          ERR: API-nyckeln saknas. Lägg till KALLSUP_API_KEY i Vercel och deploya om.
         </p>
       ) : (
-        <Archive articles={articles} />
+        <>
+          <p>
+            <span className="live" aria-hidden="true"></span> {articles.length} poster · nyast först · * =
+            kommande spelning
+          </p>
+          <div className="rule" aria-hidden="true"></div>
+          <div className="f" role="radiogroup" aria-label="Filtrera på kategori">
+            <input type="radio" name="f" id="f-alla" defaultChecked />
+            <label htmlFor="f-alla">ALLA {articles.length}</label>
+            {categories.map(([c, n]) => (
+              <span key={c}>
+                <input type="radio" name="f" id={`f-${slug(c)}`} />
+                <label htmlFor={`f-${slug(c)}`}>
+                  {c.toUpperCase()} {n}
+                </label>
+              </span>
+            ))}
+          </div>
+          <div className="rule" aria-hidden="true"></div>
+
+          {years.map(([year, list]) => (
+            <section key={year}>
+              <h2>{year}</h2>
+              {list.map((a) => (
+                <article
+                  key={a.id}
+                  className={`e${a.category ? ` c-${slug(a.category)}` : ""}${isUpcoming(a) ? " up" : ""}`}
+                >
+                  <time className="d" dateTime={a.sort_date ?? undefined}>
+                    {a.date ?? a.sort_date}
+                  </time>
+                  <div>
+                    <div className="l">
+                      {a.url ? (
+                        <a href={a.url} target="_blank" rel="noopener noreferrer">
+                          {a.title}
+                        </a>
+                      ) : (
+                        <span>{a.title}</span>
+                      )}
+                      {a.source && <span className="s">{a.source}</span>}
+                    </div>
+                    {a.summary && <p>{a.summary}</p>}
+                    {(a.tags.length > 0 || a.translations.length > 0) && (
+                      <p className="t">
+                        {a.tags.map((t) => `#${t.replace(/\s+/g, "_")}`).join(" ")}
+                        {a.translations.map((t, i) => {
+                          const { label, url } = translationLink(t);
+                          return url ? (
+                            <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+                              {` [${label}]`}
+                            </a>
+                          ) : (
+                            <span key={i}>{` [${label}]`}</span>
+                          );
+                        })}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </section>
+          ))}
+
+          <div className="rule" aria-hidden="true"></div>
+          <p className="dim">EOF</p>
+        </>
       )}
-    </main>
+    </>
   );
 }

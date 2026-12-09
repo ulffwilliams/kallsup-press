@@ -5,10 +5,8 @@ import type { Article, Translation } from "@/lib/kallsup";
 
 const KIND_LABELS: Record<string, string> = {
   publication_date: "Publicerad",
-  play_date: "Spelad",
-  airplay_date: "Spelad",
-  game_date: "Spelad",
-  radio_week: "Radiovecka",
+  event_date: "Speldatum",
+  rotation_week: "Radiovecka",
 };
 
 const dateFmt = new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "long", year: "numeric" });

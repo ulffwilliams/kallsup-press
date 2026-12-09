@@ -66,8 +66,45 @@ pre.logo {
   color: var(--acc);
   font-weight: 700;
   font-size: clamp(11px, 2.2vw, 17px);
-  letter-spacing: 0.32em;
+  letter-spacing: 0.12em;
   text-shadow: 0 0 6px rgb(255 90 31 / 0.35);
+}
+
+/* MoltasBot: keyboard-drawn robot that blinks now and then */
+.bot {
+  position: relative;
+  display: inline-block;
+  margin-left: 0.5ch;
+  letter-spacing: 0;
+  white-space: pre;
+}
+.bot-shut {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.bot-open,
+.bot-shut {
+  animation: bot-blink 5s steps(1) infinite;
+}
+.bot-shut {
+  animation-name: bot-blink-shut;
+}
+@keyframes bot-blink {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 0; }
+  95% { opacity: 1; }
+}
+@keyframes bot-blink-shut {
+  0%, 100% { opacity: 0; }
+  92% { opacity: 1; }
+  95% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bot-open,
+  .bot-shut {
+    animation: none;
+  }
 }
 
 .cur::after {

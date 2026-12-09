@@ -102,7 +102,15 @@ export default async function Page() {
       <style>{filterCss}</style>
 
       <pre className="logo" aria-label="Kallsup">{LOGO}</pre>
-      <p className="tagline">ALLTING HEMLIGT, INGET HEMLIGT</p>
+      <p className="tagline">
+        hosted by MoltasBot{" "}
+        <span className="bot" role="img" aria-label="robot">
+          <span className="bot-open">d[o_o]b</span>
+          <span className="bot-shut" aria-hidden="true">
+            d[-_-]b
+          </span>
+        </span>
+      </p>
       <p>
         PRESS.KALLSUP.SE / pressarkiv.txt<span className="cur" aria-hidden="true"></span>
       </p>

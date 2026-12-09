@@ -176,8 +176,15 @@ export default async function Page() {
                       ) : (
                         <span>{a.title}</span>
                       )}
-                      {a.source && <span className="s">{a.source}</span>}
                     </div>
+                    {(a.source || a.authors.length > 0) && (
+                      <p className="by">
+                        av:{" "}
+                        {a.source && <b>{a.source}</b>}
+                        {a.source && a.authors.length > 0 && " / "}
+                        {a.authors.join(", ")}
+                      </p>
+                    )}
                     {a.summary && <p>{a.summary}</p>}
                     {(a.tags.length > 0 || a.translations.length > 0) && (
                       <p className="t">

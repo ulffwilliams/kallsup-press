@@ -17,7 +17,26 @@ export type Article = {
   date_kind: string | null;
   sort_date: string | null;
   added_at: string | null;
+  /** People credited for the piece. Filled from whichever author-like field the API sends, if any. */
+  authors: string[];
 };
+
+// Field names the API may use for bylines. None of them is in the current response,
+// so the site shows only the outlet until one appears.
+const AUTHOR_FIELDS = ["authors", "author", "byline", "bylines", "posted_by", "credits", "writers"] as const;
+
+function pickAuthors(raw: Record<string, unknown>): string[] {
+  for (const field of AUTHOR_FIELDS) {
+    const v = raw[field];
+    const list = Array.isArray(v) ? v : typeof v === "string" ? v.split(/\s*(?:,|&| och )\s*/) : [];
+    const names = list
+      .map((x) => (typeof x === "string" ? x : (x as { name?: unknown })?.name))
+      .filter((x): x is string => typeof x === "string" && x.trim() !== "")
+      .map((x) => x.trim());
+    if (names.length) return names;
+  }
+  return [];
+}
 
 type ArticlesPage = {
   articles: Article[];
@@ -71,6 +90,7 @@ function normalize(a: Article): Article {
     ...a,
     tags: Array.isArray(a.tags) ? a.tags : [],
     translations: Array.isArray(a.translations) ? a.translations : [],
+    authors: pickAuthors(a as unknown as Record<string, unknown>),
   };
 }
 

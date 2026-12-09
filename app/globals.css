@@ -208,28 +208,17 @@ h2::before {
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
-.e .l {
-  display: flex;
-  gap: 1ch;
-  align-items: baseline;
-}
 .e .l a,
-.e .l > span:first-child {
-  flex: none;
-  max-width: 60ch;
+.e .l > span {
   font-weight: 700;
 }
-.e .l::after {
-  content: "";
-  flex: 1;
-  order: 1;
-  border-bottom: 1px dotted var(--dim);
-  transform: translateY(-4px);
+.e p.by {
+  color: var(--fg);
+  opacity: 0.85;
 }
-.e .l .s {
-  order: 2;
-  color: var(--dim);
-  white-space: nowrap;
+.e p.by b {
+  color: var(--acc);
+  font-weight: 700;
 }
 .e p {
   margin: 0;
@@ -269,9 +258,5 @@ h2::before {
 @media (max-width: 640px) {
   .e {
     grid-template-columns: 1fr;
-  }
-  .e .l::after,
-  .e .l .s {
-    display: none;
   }
 }

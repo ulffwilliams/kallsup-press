@@ -19,6 +19,8 @@ export type Article = {
   added_at: string | null;
   /** People credited for the piece. Filled from whichever author-like field the API sends, if any. */
   authors: string[];
+  /** Position in the API's own listing, which is in the order entries were added (0 = first added). */
+  seq: number;
 };
 
 // Field names the API may use for bylines. None of them is in the current response,
@@ -76,7 +78,7 @@ export async function fetchAllArticles(revalidateSeconds: number): Promise<Artic
     }
 
     const data = (await res.json()) as ArticlesPage;
-    for (const a of data.articles ?? []) byId.set(a.id, normalize(a));
+    for (const a of data.articles ?? []) if (!byId.has(a.id)) byId.set(a.id, normalize(a, byId.size));
 
     if (!data.has_more || !data.next_cursor || data.next_cursor === cursor) break;
     cursor = data.next_cursor;
@@ -85,9 +87,10 @@ export async function fetchAllArticles(revalidateSeconds: number): Promise<Artic
   return [...byId.values()].sort(compareNewestFirst);
 }
 
-function normalize(a: Article): Article {
+function normalize(a: Article, seq: number): Article {
   return {
     ...a,
+    seq,
     tags: Array.isArray(a.tags) ? a.tags : [],
     translations: Array.isArray(a.translations) ? a.translations : [],
     authors: pickAuthors(a as unknown as Record<string, unknown>),

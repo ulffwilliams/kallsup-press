@@ -266,6 +266,15 @@ pre.logo {
   color: var(--dim);
   white-space: nowrap;
 }
+/* "Nyligen tillagda" shows its own list, ordered by when entries were added */
+.by-added,
+body:has(#f-nyligen:checked) .by-year {
+  display: none;
+}
+body:has(#f-nyligen:checked) .by-added {
+  display: block;
+}
+
 .e[data-miss],
 section:not(:has(.e:not([data-miss]))) {
   display: none;

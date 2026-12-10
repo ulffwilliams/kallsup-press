@@ -63,11 +63,23 @@ export default async function Page() {
   const cutoff = new Date(`${today}T12:00:00Z`);
   cutoff.setUTCDate(cutoff.getUTCDate() - RECENT_DAYS);
   const cutoffIso = cutoff.toISOString().slice(0, 10);
+  const addedKey = (a: Article) => a.added_at ?? a.sort_date ?? "";
   const isRecent = (a: Article) => {
-    const d = (a.added_at ?? a.sort_date ?? "").slice(0, 10);
+    const d = addedKey(a).slice(0, 10);
     return d >= cutoffIso && d <= today;
   };
-  const recentCount = articles.filter(isRecent).length;
+  // Newest addition first; the API's insertion order breaks ties within the same timestamp.
+  const recent = articles
+    .filter(isRecent)
+    .sort((x, y) => (addedKey(x) === addedKey(y) ? y.seq - x.seq : addedKey(x) < addedKey(y) ? 1 : -1));
+  const recentCount = recent.length;
+  const recentDays: [string, Article[]][] = [];
+  for (const a of recent) {
+    const d = addedKey(a).slice(0, 10);
+    const last = recentDays[recentDays.length - 1];
+    if (last && last[0] === d) last[1].push(a);
+    else recentDays.push([d, [a]]);
+  }
 
   const counts = new Map<string, number>();
   for (const a of articles) if (a.category) counts.set(a.category, (counts.get(a.category) ?? 0) + 1);
@@ -91,7 +103,9 @@ export default async function Page() {
 
   // Pure-CSS filter: one radio per class, :has() hides non-matching entries and year headings left empty.
   // Entries the search marks with data-miss count as non-matching too.
-  const filterCss = ["nyligen", ...categories.map(([c]) => slug(c))]
+  // "Nyligen tillagda" swaps the by-year list for its own list ordered by when entries were added.
+  const filterCss = categories
+    .map(([c]) => slug(c))
     .map(
       (s) =>
         `body:has(#f-${s}:checked) .e:not(.c-${s}),` +
@@ -167,13 +181,36 @@ export default async function Page() {
           <Search />
           <div className="rule" aria-hidden="true"></div>
 
-          {years.map(([year, list]) => (
-            <section key={year}>
-              <h2>{year}</h2>
-              {list.map((a) => (
+          <div className="by-year">
+            {years.map(([year, list]) => (
+              <section key={year}>
+                <h2>{year}</h2>
+                {list.map(entry)}
+              </section>
+            ))}
+          </div>
+
+          <div className="by-added">
+            {recentDays.map(([day, list]) => (
+              <section key={day}>
+                <h2>tillagt {day}</h2>
+                {list.map(entry)}
+              </section>
+            ))}
+          </div>
+
+          <div className="rule" aria-hidden="true"></div>
+          <p className="dim">EOF</p>
+        </>
+      )}
+    </>
+  );
+
+  function entry(a: Article) {
+    return (
                 <article
                   key={a.id}
-                  className={`e${a.category ? ` c-${slug(a.category)}` : ""}${isRecent(a) ? " c-nyligen" : ""}${isUpcoming(a) ? " up" : ""}`}
+                  className={`e${a.category ? ` c-${slug(a.category)}` : ""}${isUpcoming(a) ? " up" : ""}`}
                 >
                   <time className="d" dateTime={a.sort_date ?? undefined}>
                     {a.date ?? a.sort_date}
@@ -214,14 +251,6 @@ export default async function Page() {
                     )}
                   </div>
                 </article>
-              ))}
-            </section>
-          ))}
-
-          <div className="rule" aria-hidden="true"></div>
-          <p className="dim">EOF</p>
-        </>
-      )}
-    </>
-  );
+    );
+  }
 }
